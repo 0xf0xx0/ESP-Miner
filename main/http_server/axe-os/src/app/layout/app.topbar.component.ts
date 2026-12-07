@@ -13,6 +13,7 @@ import { TooltipDirective } from '../directives/tooltip.directive';
 import { WifiIconComponent } from '../components/wifi-icon/wifi-icon.component';
 import { CheckboxComponent } from '../components/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
+import { DISABLE_RESTART_CONFIRMATION, LocalStorageService } from 'src/app/local-storage.service';
 
 @Component({
   selector: 'app-topbar',
@@ -41,6 +42,7 @@ export class AppTopBarComponent implements OnInit, OnDestroy {
     private sensitiveData: SensitiveData,
     public dashboardEdit: DashboardEditService,
     private cdr: ChangeDetectorRef,
+    private localStorageService: LocalStorageService,
   ) {
     this.info$ = this.liveDataService.info$;
   }
@@ -146,11 +148,13 @@ export class AppTopBarComponent implements OnInit, OnDestroy {
   }
 
   public restart() {
-    if (confirm('Are you sure you want to restart the device?')) {
-      this.systemService.restart().subscribe({
-        next: () => this.toastr.success('Device restarted'),
-        error: () => this.toastr.error('Restart failed')
-      });
+    if (!this.localStorageService.getBool(DISABLE_RESTART_CONFIRMATION) && !confirm('Are you sure you want to restart the device?')) {
+      return;
     }
+
+    this.systemService.restart().subscribe({
+      next: () => this.toastr.success('Device restarted'),
+      error: () => this.toastr.error('Restart failed')
+    });
   }
 }

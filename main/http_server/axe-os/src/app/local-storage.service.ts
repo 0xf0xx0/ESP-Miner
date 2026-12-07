@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+export const DISABLE_RESTART_CONFIRMATION = 'DISABLE_RESTART_CONFIRMATION';
+
 @Injectable({
   providedIn: 'root'
 })

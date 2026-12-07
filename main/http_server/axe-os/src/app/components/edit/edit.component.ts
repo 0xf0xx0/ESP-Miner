@@ -14,6 +14,7 @@ import { SelectOption } from '../../models/select-option.model';
 import { TooltipDirective } from '../../directives/tooltip.directive';
 import { CheckboxComponent } from '../checkbox/checkbox.component';
 import { SliderComponent } from '../slider/slider.component';
+import { DISABLE_RESTART_CONFIRMATION, LocalStorageService } from 'src/app/local-storage.service';
 
 const DISPLAY_TIMEOUT_STEPS = [0, 1, 2, 5, 15, 30, 60, 60 * 2, 60 * 4, 60* 8, -1];
 const STATS_FREQUENCY_STEPS = [0, 1, 2, 5, 10, 30, 60, 60 * 2, 60 * 6, 60 * 14, 60 * 28, 60 * 60];
@@ -66,6 +67,7 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
     private toastr: ToastrService,
     private loadingService: LoadingService,
     private route: ActivatedRoute,
+    private localStorageService: LocalStorageService,
   ) {
     // Check URL parameter for settings unlock
     this.route.queryParams.subscribe(params => {
@@ -189,7 +191,8 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
             Validators.required,
             Validators.min(0),
             Validators.max(this.statsFrequencyMaxValue)
-          ]]
+          ]],
+          disableRestartConfirmation: [this.localStorageService.getBool(DISABLE_RESTART_CONFIRMATION)]
         });
 
         this.formSubject.next(this.form);
@@ -247,6 +250,8 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
 
   public updateSystem() {
     const form = this.form.getRawValue();
+    const disableRestartConfirmation = form.disableRestartConfirmation;
+    delete form.disableRestartConfirmation;
 
     if (form.stratumPassword === '*****') {
       delete form.stratumPassword;
@@ -260,6 +265,7 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(this.loadingService.lockUIUntilComplete())
       .subscribe({
         next: () => {
+          this.localStorageService.setBool(DISABLE_RESTART_CONFIRMATION, disableRestartConfirmation);
           const successMessage = this.uri ? `Saved settings for ${this.uri}` : 'Saved settings';
           if (restartRequired) {
             this.toastr.warning('You must restart this device after saving for changes to take effect.');
@@ -383,7 +389,8 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
       'manualFanSpeed',
       'temptarget',
       'overheat_mode',
-      'statsFrequency'
+      'statsFrequency',
+      'disableRestartConfirmation'
     ];
   }
 

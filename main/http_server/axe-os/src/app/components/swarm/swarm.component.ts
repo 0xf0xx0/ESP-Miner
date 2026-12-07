@@ -4,7 +4,7 @@ import { Component, OnDestroy, OnInit, ViewChild, HostListener } from '@angular/
 import { AbstractControl, FormBuilder, FormGroup, Validators, FormControl, ValidationErrors, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, catchError, from, map, mergeMap, of, take, timeout, toArray, Observable, Subscription } from 'rxjs';
-import { LocalStorageService } from 'src/app/local-storage.service';
+import { LocalStorageService, DISABLE_RESTART_CONFIRMATION } from 'src/app/local-storage.service';
 import { LayoutService } from "../../layout/service/app.layout.service";
 import { SystemApiService } from 'src/app/services/system.service';
 import { SystemInfo as ISystemInfo } from 'src/app/generated/models';
@@ -483,7 +483,7 @@ private isIpAddress(value: string): boolean {
   }
 
   public postAction(device: any, action: string) {
-    if (action === 'restart' && !confirm('Are you sure you want to restart the device?')) {
+    if (action === 'restart' && !this.localStorageService.getBool(DISABLE_RESTART_CONFIRMATION) && !confirm('Are you sure you want to restart the device?')) {
       return;
     }
     this.httpClient.post(`http://${device.connectionAddress}/api/system/${action}`, {}, { responseType: 'text' }).pipe(

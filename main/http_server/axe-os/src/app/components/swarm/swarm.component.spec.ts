@@ -17,6 +17,7 @@ import { DiffSuffixPipe } from 'src/app/pipes/diff-suffix.pipe';
 import { DateAgoPipe } from 'src/app/pipes/date-ago.pipe';
 import { AddressPipe } from 'src/app/pipes/address.pipe';
 import { SatsPipe } from 'src/app/pipes/sats.pipe';
+import { DISABLE_RESTART_CONFIRMATION } from 'src/app/local-storage.service';
 
 describe('SwarmComponent', () => {
   let component: SwarmComponent;
@@ -24,6 +25,8 @@ describe('SwarmComponent', () => {
   let httpClient: HttpClient;
 
   beforeEach(() => {
+    localStorage.removeItem(DISABLE_RESTART_CONFIRMATION);
+
     TestBed.configureTestingModule({
       imports: [
         ReactiveFormsModule,
@@ -61,6 +64,27 @@ describe('SwarmComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('prompts before restarting a device by default', () => {
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    const postSpy = spyOn(httpClient, 'post').and.returnValue(of('') as any);
+
+    component.postAction({ connectionAddress: '192.168.1.100' }, 'restart');
+
+    expect(confirmSpy).toHaveBeenCalledWith('Are you sure you want to restart the device?');
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it('skips the restart prompt when restart confirmation is disabled', () => {
+    localStorage.setItem(DISABLE_RESTART_CONFIRMATION, 'true');
+    const confirmSpy = spyOn(window, 'confirm');
+    const postSpy = spyOn(httpClient, 'post').and.returnValue(of('') as any);
+
+    component.postAction({ connectionAddress: '192.168.1.100' }, 'restart');
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(postSpy).toHaveBeenCalledWith('http://192.168.1.100/api/system/restart', {}, { responseType: 'text' } as any);
   });
 
   it('should identify non-hashing devices and calculate totals correctly', () => {
